@@ -238,41 +238,7 @@ private fun PrayerSummaryCard(surface: Color, ink: Color, muted: Color, primary:
 
 @Composable
 private fun QuranScreen(surface: Color, ink: Color, muted: Color, primary: Color) {
-    val surahs = listOf(
-        "الفاتحة" to "7 آيات • مكية",
-        "البقرة" to "286 آية • مدنية",
-        "آل عمران" to "200 آية • مدنية",
-        "النساء" to "176 آية • مدنية",
-        "المائدة" to "120 آية • مدنية",
-        "الأنعام" to "165 آية • مكية"
-    )
-    LazyColumn(
-        Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(20.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp)
-    ) {
-        item {
-            Text("القرآن الكريم", color = ink, fontSize = 27.sp, fontWeight = FontWeight.Bold)
-            Text("اقرأ، تدبر، وارتقِ", color = muted, fontSize = 13.sp)
-        }
-        item {
-            Card(colors = CardDefaults.cardColors(containerColor = primary), shape = RoundedCornerShape(24.dp)) {
-                Row(Modifier.fillMaxWidth().padding(18.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f)) {
-                        Text("متابعة القراءة", color = Color.White.copy(alpha = 0.8f), fontSize = 12.sp)
-                        Text("سورة الرحمن", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
-                        Text("آخر موضع قراءة محفوظ محلياً لاحقاً", color = Color.White.copy(alpha = 0.8f), fontSize = 11.sp)
-                    }
-                    Icon(Icons.Rounded.MenuBook, null, tint = Color.White, modifier = Modifier.size(38.dp))
-                }
-            }
-        }
-        item { SectionHeader("فهرس السور", "114 سورة", ink, muted) }
-        items(surahs) { (name, detail) ->
-            FeatureRow(name, detail, Icons.Rounded.MenuBook, surface, ink, muted, primary) { }
-        }
-        item { Text("الفهرس المعروض نموذج أولي؛ ستُربط بيانات المصحف الموثوقة في مرحلة البيانات.", color = muted, fontSize = 11.sp) }
-    }
+    QuranBrowserScreen(surface, ink, muted, primary)
 }
 
 @Composable
