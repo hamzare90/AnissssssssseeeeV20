@@ -10,6 +10,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -76,28 +77,70 @@ private fun AnisApp() {
         Scaffold(
             containerColor = canvas,
             bottomBar = {
-                NavigationBar(
-                    containerColor = surface,
-                    contentColor = primary,
-                    tonalElevation = 8.dp
-                ) {
-                    navItems.forEachIndexed { index, item ->
-                        NavigationBarItem(
-                            selected = selectedTab == index,
-                            onClick = { selectedTab = index },
-                            icon = {
-                                Icon(item.icon, contentDescription = item.title,
-                                    modifier = Modifier.size(22.dp))
-                            },
-                            label = { Text(item.title, fontSize = 11.sp, fontWeight = if (selectedTab == index) FontWeight.Bold else FontWeight.Medium) },
-                            colors = NavigationBarItemDefaults.colors(
-                                selectedIconColor = Color.White,
-                                selectedTextColor = primary,
-                                indicatorColor = primary,
-                                unselectedIconColor = muted,
-                                unselectedTextColor = muted
+                // Frosted-glass navigation dock: translucent layers + a fine highlight stroke.
+                Box(
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 12.dp, vertical = 8.dp)
+                        .clip(RoundedCornerShape(27.dp))
+                        .background(
+                            Brush.verticalGradient(
+                                listOf(
+                                    surface.copy(alpha = if (dark) 0.88f else 0.82f),
+                                    surface.copy(alpha = if (dark) 0.72f else 0.68f)
+                                )
                             )
                         )
+                        .border(
+                            1.dp,
+                            if (dark) Color.White.copy(alpha = 0.13f) else Emerald.copy(alpha = 0.13f),
+                            RoundedCornerShape(27.dp)
+                        )
+                ) {
+                    NavigationBar(
+                        modifier = Modifier.fillMaxWidth(),
+                        containerColor = Color.Transparent,
+                        contentColor = primary,
+                        tonalElevation = 0.dp,
+                        windowInsets = WindowInsets(0, 0, 0, 0)
+                    ) {
+                        navItems.forEachIndexed { index, item ->
+                            val active = selectedTab == index
+                            NavigationBarItem(
+                                selected = active,
+                                onClick = { selectedTab = index },
+                                icon = {
+                                    Box(
+                                        modifier = Modifier
+                                            .clip(RoundedCornerShape(14.dp))
+                                            .background(if (active) primary.copy(alpha = 0.14f) else Color.Transparent)
+                                            .padding(horizontal = 13.dp, vertical = 6.dp),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Icon(
+                                            item.icon,
+                                            contentDescription = item.title,
+                                            modifier = Modifier.size(if (active) 23.dp else 21.dp)
+                                        )
+                                    }
+                                },
+                                label = {
+                                    Text(
+                                        item.title,
+                                        fontSize = 10.sp,
+                                        fontWeight = if (active) FontWeight.Bold else FontWeight.Medium
+                                    )
+                                },
+                                alwaysShowLabel = true,
+                                colors = NavigationBarItemDefaults.colors(
+                                    selectedIconColor = primary,
+                                    selectedTextColor = primary,
+                                    indicatorColor = Color.Transparent,
+                                    unselectedIconColor = muted,
+                                    unselectedTextColor = muted
+                                )
+                            )
+                        }
                     }
                 }
             }
