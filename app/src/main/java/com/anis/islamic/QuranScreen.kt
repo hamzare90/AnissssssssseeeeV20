@@ -417,7 +417,7 @@ internal fun QuranBrowserScreen(
                                 scope.launch {
                                     try {
                                         tafsirText = withContext(Dispatchers.IO) {
-                                            val result = requestJson("https://api.alquran.cloud/v1/ayah/${activeSurah.number}:${ayah.numberInSurah}/ar.muyassar")
+                                            val result = requestJson("https://api.alquran.cloud/v1/ayah/${selected?.number ?: 1}:${ayah.numberInSurah}/ar.muyassar")
                                             result.getJSONObject("data").getString("text")
                                         }
                                     } catch (_: Exception) {
@@ -462,7 +462,7 @@ internal fun QuranBrowserScreen(
                                 textAlign = TextAlign.Center,
                                 fontWeight = FontWeight.Bold
                             )
-                            val bookmarkKey = "${activeSurah.number}:${ayah.numberInSurah}"
+                            val bookmarkKey = "${selected?.number ?: 1}:${ayah.numberInSurah}"
                             val isBookmarked = bookmarkedAyahs.contains(bookmarkKey)
                             IconButton(onClick = {
                                 val updated = bookmarkedAyahs.toMutableSet()
