@@ -17,6 +17,8 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ArrowForward
+import androidx.compose.material.icons.rounded.Bookmark
+import androidx.compose.material.icons.rounded.BookmarkBorder
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -82,6 +84,7 @@ internal fun QuranBrowserScreen(
     var query by remember { mutableStateOf("") }
     val context = LocalContext.current
     val preferences = remember { context.getSharedPreferences("anis_quran_reader", 0) }
+    var bookmarkedAyahs by remember { mutableStateOf(preferences.getStringSet("bookmarked_ayahs", emptySet())?.toSet() ?: emptySet()) }
     var savedSurahNumber by remember { mutableStateOf(preferences.getInt("last_surah", 0)) }
     val readingListState = androidx.compose.foundation.lazy.rememberLazyListState()
     val reciters = listOf("مشاري العفاسي" to "ar.alafasy", "عبدالباسط عبدالصمد" to "ar.abdulbasitmurattal", "محمود خليل الحصري" to "ar.husary")
@@ -403,14 +406,33 @@ internal fun QuranBrowserScreen(
                             lineHeight = 43.sp,
                             textAlign = TextAlign.Justify
                         )
-                        Text(
-                            "﴿ ${ayah.numberInSurah} ﴾",
+                        Row(
                             Modifier.fillMaxWidth(),
-                            color = primary,
-                            fontSize = 13.sp,
-                            textAlign = TextAlign.Center,
-                            fontWeight = FontWeight.Bold
-                        )
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                "﴿ ${ayah.numberInSurah} ﴾",
+                                Modifier.weight(1f),
+                                color = primary,
+                                fontSize = 13.sp,
+                                textAlign = TextAlign.Center,
+                                fontWeight = FontWeight.Bold
+                            )
+                            val bookmarkKey = "${activeSurah.number}:${ayah.numberInSurah}"
+                            val isBookmarked = bookmarkedAyahs.contains(bookmarkKey)
+                            IconButton(onClick = {
+                                val updated = bookmarkedAyahs.toMutableSet()
+                                if (isBookmarked) updated.remove(bookmarkKey) else updated.add(bookmarkKey)
+                                bookmarkedAyahs = updated
+                                preferences.edit().putStringSet("bookmarked_ayahs", updated).apply()
+                            }) {
+                                Icon(
+                                    if (isBookmarked) Icons.Rounded.Bookmark else Icons.Rounded.BookmarkBorder,
+                                    contentDescription = if (isBookmarked) "إزالة من المحفوظات" else "حفظ الآية",
+                                    tint = primary
+                                )
+                            }
+                        }
                         HorizontalDivider(color = muted.copy(alpha = 0.16f))
                     }
                 }
