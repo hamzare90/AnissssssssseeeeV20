@@ -3,6 +3,8 @@ package com.anis.islamic
 import android.media.MediaPlayer
 
 import androidx.compose.animation.animateContentSize
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -45,6 +47,8 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -208,8 +212,8 @@ internal fun QuranBrowserScreen(
                 Text(
                     selected?.name ?: "القرآن الكريم",
                     color = ink,
-                    fontSize = 25.sp,
-                    fontWeight = FontWeight.Bold
+                    fontSize = 26.sp,
+                    fontWeight = FontWeight.ExtraBold
                 )
                 Text(
                     if (selected == null) "فهرس السور • المصحف الشريف"
@@ -227,14 +231,22 @@ internal fun QuranBrowserScreen(
 
         if (selected == null) {
             Card(
-                Modifier.fillMaxWidth().padding(horizontal = 20.dp),
-                colors = CardDefaults.cardColors(containerColor = primary),
-                shape = RoundedCornerShape(26.dp)
+                Modifier.fillMaxWidth().padding(horizontal = 20.dp)
+                    .border(1.dp, Color(0xFFD9B978).copy(alpha = .48f), RoundedCornerShape(28.dp)),
+                colors = CardDefaults.cardColors(containerColor = Color.Transparent),
+                shape = RoundedCornerShape(28.dp)
             ) {
-                Column(Modifier.fillMaxWidth().padding(22.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("الْقُرْآنُ الْكَرِيم", color = androidx.compose.ui.graphics.Color.White, fontSize = 25.sp, fontWeight = FontWeight.Bold)
-                    Text("نُورٌ لِلْقُلُوبِ وَهُدًى لِلْحَيَاة", color = androidx.compose.ui.graphics.Color.White.copy(alpha = .85f), fontSize = 12.sp)
-                    Text("114 سورة • اختر سورة لتبدأ رحلتك", color = androidx.compose.ui.graphics.Color.White.copy(alpha = .8f), fontSize = 11.sp)
+                Column(
+                    Modifier.fillMaxWidth()
+                        .background(Brush.linearGradient(listOf(Color(0xFF0C806A), Color(0xFF075044), Color(0xFF092F2A))))
+                        .padding(horizontal = 22.dp, vertical = 24.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(9.dp)
+                ) {
+                    Text("۞", color = Color(0xFFD9B978), fontSize = 27.sp)
+                    Text("الْقُرْآنُ الْكَرِيم", color = Color.White, fontSize = 27.sp, fontWeight = FontWeight.Bold)
+                    Text("نُورٌ لِلْقُلُوبِ وَهُدًى لِلْحَيَاة", color = Color(0xFFE1EEE8), fontSize = 12.sp)
+                    Text("١١٤ سورة  •  ابدأ رحلتك مع كتاب الله", color = Color(0xFFD9B978), fontSize = 11.sp)
                 }
             }
             OutlinedTextField(
@@ -296,17 +308,19 @@ internal fun QuranBrowserScreen(
             ) {
                 items(surahs.filter { it.name.contains(query.trim(), ignoreCase = true) || it.englishName.contains(query.trim(), ignoreCase = true) || it.number.toString() == query.trim() }, key = { it.number }) { surah ->
                     Card(
-                        Modifier.fillMaxWidth().animateContentSize().clickable { loadSurah(surah) },
-                        colors = CardDefaults.cardColors(containerColor = surface),
-                        shape = RoundedCornerShape(22.dp),
-                        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
+                        Modifier.fillMaxWidth().animateContentSize()
+                            .border(1.dp, primary.copy(alpha = .10f), RoundedCornerShape(21.dp))
+                            .clickable { loadSurah(surah) },
+                        colors = CardDefaults.cardColors(containerColor = surface.copy(alpha = .96f)),
+                        shape = RoundedCornerShape(21.dp),
+                        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
                     ) {
                         Row(
                             Modifier.fillMaxWidth().padding(14.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             androidx.compose.material3.Surface(color = primary.copy(alpha = .10f), shape = RoundedCornerShape(12.dp)) {
-                                Text(surah.number.toString(), color = primary, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp))
+                                Text("%03d".format(surah.number), color = primary, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 10.dp, vertical = 10.dp), fontSize = 11.sp)
                             }
                             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                                 Text(surah.name, color = ink, fontSize = 17.sp, fontWeight = FontWeight.Bold)
@@ -376,11 +390,14 @@ internal fun QuranBrowserScreen(
             ) {
                 item {
                     Card(
-                        colors = CardDefaults.cardColors(containerColor = primary),
+                        Modifier.border(1.dp, Color(0xFFD9B978).copy(alpha = .45f), RoundedCornerShape(28.dp)),
+                        colors = CardDefaults.cardColors(containerColor = Color.Transparent),
                         shape = RoundedCornerShape(28.dp)
                     ) {
                         Column(
-                            Modifier.fillMaxWidth().padding(vertical = 26.dp, horizontal = 20.dp),
+                            Modifier.fillMaxWidth()
+                                .background(Brush.linearGradient(listOf(Color(0xFF0C806A), Color(0xFF06483F))))
+                                .padding(vertical = 28.dp, horizontal = 20.dp),
                             horizontalAlignment = Alignment.CenterHorizontally
                         ) {
                             Text("سُورَةُ ${selected?.name}", color = androidx.compose.ui.graphics.Color.White,
