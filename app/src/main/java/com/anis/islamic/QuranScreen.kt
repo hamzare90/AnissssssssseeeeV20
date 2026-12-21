@@ -1,0 +1,307 @@
+package com.anis.islamic
+
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.ArrowForward
+import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import org.json.JSONObject
+import java.net.HttpURLConnection
+import java.net.URL
+
+private data class QuranSurah(
+    val number: Int,
+    val name: String,
+    val englishName: String,
+    val revelationType: String,
+    val ayahCount: Int
+)
+
+private data class QuranAyah(val numberInSurah: Int, val text: String)
+
+@Composable
+internal fun QuranBrowserScreen(
+    surface: androidx.compose.ui.graphics.Color,
+    ink: androidx.compose.ui.graphics.Color,
+    muted: androidx.compose.ui.graphics.Color,
+    primary: androidx.compose.ui.graphics.Color
+) {
+    var surahs by remember { mutableStateOf<List<QuranSurah>>(emptyList()) }
+    var selected by remember { mutableStateOf<QuranSurah?>(null) }
+    var ayahs by remember { mutableStateOf<List<QuranAyah>>(emptyList()) }
+    var loading by remember { mutableStateOf(false) }
+    var error by remember { mutableStateOf<String?>(null) }
+    var reload by remember { mutableStateOf(0) }
+    val scope = rememberCoroutineScope()
+
+    fun loadSurahs() {
+        scope.launch {
+            loading = true
+            error = null
+            try {
+                surahs = withContext(Dispatchers.IO) { fetchSurahs() }
+            } catch (_: Exception) {
+                error = "تعذر تحميل فهرس السور. تحقق من اتصال الإنترنت ثم أعد المحاولة."
+            } finally {
+                loading = false
+            }
+        }
+    }
+
+    fun loadSurah(surah: QuranSurah) {
+        selected = surah
+        ayahs = emptyList()
+        scope.launch {
+            loading = true
+            error = null
+            try {
+                ayahs = withContext(Dispatchers.IO) { fetchAyahs(surah.number) }
+            } catch (_: Exception) {
+                error = "تعذر تحميل السورة. تحقق من اتصال الإنترنت ثم أعد المحاولة."
+            } finally {
+                loading = false
+            }
+        }
+    }
+
+    LaunchedEffect(reload) {
+        if (surahs.isEmpty() && selected == null) loadSurahs()
+    }
+
+    Column(Modifier.fillMaxSize()) {
+        Row(
+            Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 16.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            if (selected != null) {
+                IconButton(onClick = {
+                    selected = null
+                    ayahs = emptyList()
+                    error = null
+                }) {
+                    Icon(Icons.Rounded.ArrowForward, contentDescription = "العودة")
+                }
+            }
+            Column(Modifier.weight(1f)) {
+                Text(
+                    selected?.name ?: "القرآن الكريم",
+                    color = ink,
+                    fontSize = 25.sp,
+                    fontWeight = FontWeight.Bold
+                )
+                Text(
+                    if (selected == null) "فهرس السور • المصحف الشريف"
+                    else "${selected?.englishName} • ${selected?.ayahCount} آية",
+                    color = muted,
+                    fontSize = 12.sp
+                )
+            }
+            if (selected == null) {
+                IconButton(onClick = { loadSurahs() }) {
+                    Icon(Icons.Rounded.Refresh, contentDescription = "تحديث", tint = primary)
+                }
+            }
+        }
+
+        if (loading) {
+            Column(
+                Modifier.fillMaxWidth().padding(28.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                CircularProgressIndicator(color = primary)
+                Text("جارٍ تحميل بيانات المصحف…", color = muted, fontSize = 12.sp)
+            }
+        }
+
+        error?.let {
+            Card(
+                Modifier.fillMaxWidth().padding(horizontal = 20.dp),
+                colors = CardDefaults.cardColors(containerColor = surface),
+                shape = RoundedCornerShape(18.dp)
+            ) {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text(it, color = ink, fontSize = 13.sp)
+                    Button(onClick = {
+                        if (selected == null) loadSurahs() else selected?.let { s -> loadSurah(s) }
+                    }) { Text("إعادة المحاولة") }
+                }
+            }
+        }
+
+        if (selected == null) {
+            LazyColumn(
+                Modifier.fillMaxSize(),
+                contentPadding = androidx.compose.foundation.layout.PaddingValues(
+                    start = 20.dp, end = 20.dp, bottom = 24.dp
+                ),
+                verticalArrangement = Arrangement.spacedBy(9.dp)
+            ) {
+                items(surahs, key = { it.number }) { surah ->
+                    Card(
+                        Modifier.fillMaxWidth().clickable { loadSurah(surah) },
+                        colors = CardDefaults.cardColors(containerColor = surface),
+                        shape = RoundedCornerShape(18.dp)
+                    ) {
+                        Row(
+                            Modifier.fillMaxWidth().padding(14.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                surah.number.toString(),
+                                color = primary,
+                                fontWeight = FontWeight.Bold,
+                                modifier = Modifier.padding(end = 12.dp)
+                            )
+                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                                Text(surah.name, color = ink, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+                                Text(
+                                    "${surah.ayahCount} آية • ${if (surah.revelationType == "Meccan") "مكية" else "مدنية"}",
+                                    color = muted,
+                                    fontSize = 11.sp
+                                )
+                            }
+                            Text(surah.englishName, color = muted, fontSize = 10.sp)
+                        }
+                    }
+                }
+                if (!loading && surahs.isEmpty() && error == null) {
+                    item { Text("لا توجد بيانات لعرضها حالياً.", color = muted) }
+                }
+            }
+        } else {
+            LazyColumn(
+                Modifier.fillMaxSize(),
+                contentPadding = androidx.compose.foundation.layout.PaddingValues(
+                    start = 20.dp, end = 20.dp, bottom = 28.dp
+                ),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                item {
+                    Card(
+                        colors = CardDefaults.cardColors(containerColor = primary),
+                        shape = RoundedCornerShape(22.dp)
+                    ) {
+                        Column(
+                            Modifier.fillMaxWidth().padding(20.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally
+                        ) {
+                            Text("سُورَةُ ${selected?.name}", color = androidx.compose.ui.graphics.Color.White,
+                                fontSize = 23.sp, fontWeight = FontWeight.Bold)
+                            Text(
+                                "${selected?.ayahCount} آية",
+                                color = androidx.compose.ui.graphics.Color.White.copy(alpha = 0.8f),
+                                fontSize = 12.sp
+                            )
+                        }
+                    }
+                }
+                items(ayahs, key = { it.numberInSurah }) { ayah ->
+                    Column(
+                        Modifier.fillMaxWidth().padding(vertical = 5.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        Text(
+                            ayah.text,
+                            Modifier.fillMaxWidth().padding(vertical = 8.dp),
+                            color = ink,
+                            fontSize = 23.sp,
+                            lineHeight = 43.sp,
+                            textAlign = TextAlign.Justify
+                        )
+                        Text(
+                            "﴿ ${ayah.numberInSurah} ﴾",
+                            Modifier.fillMaxWidth(),
+                            color = primary,
+                            fontSize = 13.sp,
+                            textAlign = TextAlign.Center,
+                            fontWeight = FontWeight.Bold
+                        )
+                        HorizontalDivider(color = muted.copy(alpha = 0.16f))
+                    }
+                }
+            }
+        }
+    }
+}
+
+private fun fetchSurahs(): List<QuranSurah> {
+    val root = requestJson("https://api.alquran.cloud/v1/surah")
+    val data = root.getJSONArray("data")
+    return (0 until data.length()).map { index ->
+        val item = data.getJSONObject(index)
+        QuranSurah(
+            number = item.getInt("number"),
+            name = item.getString("name"),
+            englishName = item.getString("englishName"),
+            revelationType = item.getString("revelationType"),
+            ayahCount = item.getInt("numberOfAyahs")
+        )
+    }
+}
+
+private fun fetchAyahs(number: Int): List<QuranAyah> {
+    val root = requestJson("https://api.alquran.cloud/v1/surah/$number")
+    val data = root.getJSONObject("data").getJSONArray("ayahs")
+    return (0 until data.length()).map { index ->
+        val item = data.getJSONObject(index)
+        QuranAyah(
+            numberInSurah = item.getInt("numberInSurah"),
+            text = item.getString("text")
+        )
+    }
+}
+
+private fun requestJson(address: String): JSONObject {
+    val connection = (URL(address).openConnection() as HttpURLConnection).apply {
+        requestMethod = "GET"
+        connectTimeout = 15000
+        readTimeout = 20000
+        setRequestProperty("Accept", "application/json")
+    }
+    try {
+        val code = connection.responseCode
+        val stream = if (code in 200..299) connection.inputStream else connection.errorStream
+        val body = stream.bufferedReader(Charsets.UTF_8).use { it.readText() }
+        if (code !in 200..299) error("HTTP $code")
+        val json = JSONObject(body)
+        if (json.optString("status") != "OK") error("Quran service error")
+        return json
+    } finally {
+        connection.disconnect()
+    }
+}
