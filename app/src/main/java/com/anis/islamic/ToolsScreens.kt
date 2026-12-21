@@ -58,9 +58,9 @@ internal fun PrayerTimesScreen(surface: Color, ink: Color, muted: Color, primary
                     try {
                         val code = connection.responseCode
                         val body = (if (code in 200..299) connection.inputStream else connection.errorStream).bufferedReader().use { it.readText() }
-                        if (code !in 200..299) error("HTTP $code")
+                        if (code !in 200..299) throw IllegalStateException("HTTP $code")
                         val root = JSONObject(body)
-                        if (root.optInt("code") != 200) error("تعذر جلب المواقيت")
+                        if (root.optInt("code") != 200) throw IllegalStateException("تعذر جلب المواقيت")
                         val data = root.getJSONObject("data")
                         val raw = data.getJSONObject("timings")
                         val keys = listOf("Fajr", "Sunrise", "Dhuhr", "Asr", "Maghrib", "Isha")
