@@ -176,9 +176,9 @@ internal fun QuranBrowserScreen(
         }
     }
 
-    LaunchedEffect(selected?.number) {
+    LaunchedEffect(selected?.number, ayahs.size) {
         val activeSurah = selected
-        if (activeSurah != null) {
+        if (activeSurah != null && ayahs.isNotEmpty()) {
             snapshotFlow { readingListState.firstVisibleItemIndex }.collect { index ->
                 if (index > 0) preferences.edit().putInt("last_ayah_${activeSurah.number}", index).apply()
             }
