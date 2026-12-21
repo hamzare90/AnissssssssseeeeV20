@@ -243,30 +243,7 @@ private fun QuranScreen(surface: Color, ink: Color, muted: Color, primary: Color
 
 @Composable
 private fun AdhkarScreen(surface: Color, ink: Color, muted: Color, primary: Color) {
-    val categories = listOf(
-        Triple("أذكار الصباح", "أذكار بداية اليوم", Icons.Rounded.WbSunny),
-        Triple("أذكار المساء", "أذكار نهاية اليوم", Icons.Rounded.NightsStay),
-        Triple("أذكار بعد الصلاة", "أذكار مأثورة بعد الفريضة", Icons.Rounded.Favorite),
-        Triple("أذكار متنوعة", "ذكر ودعاء في مختلف الأوقات", Icons.Rounded.FavoriteBorder)
-    )
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-        item {
-            Text("الأذكار اليومية", color = ink, fontSize = 27.sp, fontWeight = FontWeight.Bold)
-            Text("طمأنينة لقلبك في كل وقت", color = muted, fontSize = 13.sp)
-        }
-        item {
-            Card(colors = CardDefaults.cardColors(containerColor = surface), shape = RoundedCornerShape(22.dp)) {
-                Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("وَاذْكُرُوا اللَّهَ كَثِيرًا", color = primary, fontSize = 21.sp, fontWeight = FontWeight.Bold)
-                    Text("اجعل لسانك رطباً بذكر الله", color = muted, fontSize = 12.sp)
-                }
-            }
-        }
-        items(categories) { (title, subtitle, icon) ->
-            FeatureRow(title, subtitle, icon, surface, ink, muted, primary) { }
-        }
-        item { Text("سيتم ربط نصوص الأذكار بمصدر موثوق مع توثيقها.", color = muted, fontSize = 11.sp) }
-    }
+    AdhkarLibraryScreen(surface, ink, muted, primary)
 }
 
 @Composable
