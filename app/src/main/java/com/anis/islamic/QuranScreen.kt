@@ -1,5 +1,7 @@
 package com.anis.islamic
 
+import android.media.MediaPlayer
+
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -27,14 +29,17 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -70,7 +75,59 @@ internal fun QuranBrowserScreen(
     var error by remember { mutableStateOf<String?>(null) }
     var reload by remember { mutableStateOf(0) }
     var query by remember { mutableStateOf("") }
+    val context = LocalContext.current
+    val preferences = remember { context.getSharedPreferences("anis_quran_reader", 0) }
+    var savedSurahNumber by remember { mutableStateOf(preferences.getInt("last_surah", 0)) }
+    val readingListState = androidx.compose.foundation.lazy.rememberLazyListState()
+    val reciters = listOf("مشاري العفاسي" to "ar.alafasy", "عبدالباسط عبدالصمد" to "ar.abdulbasitmurattal", "محمود خليل الحصري" to "ar.husary")
+    var reciterIndex by remember { mutableIntStateOf(0) }
+    var reciterMenuExpanded by remember { mutableStateOf(false) }
+    var isPreparingAudio by remember { mutableStateOf(false) }
+    var isPlayingAudio by remember { mutableStateOf(false) }
+    var audioMessage by remember { mutableStateOf("اختر القارئ ثم اضغط تشغيل") }
+    val playerRef = remember { androidx.compose.runtime.mutableStateOf<MediaPlayer?>(null) }
+    DisposableEffect(Unit) {
+        onDispose {
+            playerRef.value?.release()
+            playerRef.value = null
+        }
+    }
     val scope = rememberCoroutineScope()
+
+    fun playSurahAudio(surah: QuranSurah) {
+        playerRef.value?.release()
+        isPlayingAudio = false
+        isPreparingAudio = true
+        audioMessage = "جارٍ تجهيز التلاوة…"
+        val mediaPlayer = MediaPlayer()
+        playerRef.value = mediaPlayer
+        try {
+            val edition = reciters[reciterIndex].second
+            mediaPlayer.setDataSource("https://cdn.islamic.network/quran/audio-surah/128/$edition/${surah.number}.mp3")
+            mediaPlayer.setOnPreparedListener { prepared ->
+                isPreparingAudio = false
+                isPlayingAudio = true
+                audioMessage = "تلاوة ${reciters[reciterIndex].first}"
+                prepared.start()
+            }
+            mediaPlayer.setOnCompletionListener {
+                isPlayingAudio = false
+                audioMessage = "اكتملت التلاوة"
+            }
+            mediaPlayer.setOnErrorListener { _, _, _ ->
+                isPreparingAudio = false
+                isPlayingAudio = false
+                audioMessage = "تعذر تشغيل الصوت. تحقق من اتصال الإنترنت."
+                true
+            }
+            mediaPlayer.prepareAsync()
+        } catch (_: Exception) {
+            mediaPlayer.release()
+            playerRef.value = null
+            isPreparingAudio = false
+            audioMessage = "تعذر تشغيل التلاوة. حاول مرة أخرى."
+        }
+    }
 
     fun loadSurahs() {
         scope.launch {
@@ -88,6 +145,8 @@ internal fun QuranBrowserScreen(
 
     fun loadSurah(surah: QuranSurah) {
         selected = surah
+        savedSurahNumber = surah.number
+        preferences.edit().putInt("last_surah", surah.number).putInt("last_ayah_${surah.number}", 1).apply()
         ayahs = emptyList()
         scope.launch {
             loading = true
@@ -104,6 +163,23 @@ internal fun QuranBrowserScreen(
 
     LaunchedEffect(reload) {
         if (surahs.isEmpty() && selected == null) loadSurahs()
+    }
+
+    LaunchedEffect(selected?.number, ayahs.size) {
+        val activeSurah = selected
+        if (activeSurah != null && ayahs.isNotEmpty()) {
+            val savedIndex = preferences.getInt("last_ayah_${activeSurah.number}", 1)
+            readingListState.scrollToItem(savedIndex.coerceIn(1, ayahs.size))
+        }
+    }
+
+    LaunchedEffect(selected?.number) {
+        val activeSurah = selected
+        if (activeSurah != null) {
+            snapshotFlow { readingListState.firstVisibleItemIndex }.collect { index ->
+                if (index > 0) preferences.edit().putInt("last_ayah_${activeSurah.number}", index).apply()
+            }
+        }
     }
 
     Column(Modifier.fillMaxSize()) {
@@ -160,6 +236,20 @@ internal fun QuranBrowserScreen(
                 placeholder = { Text("ابحث باسم السورة أو رقمها") },
                 colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = primary, unfocusedBorderColor = muted.copy(alpha = .3f), focusedTextColor = ink, unfocusedTextColor = ink, cursorColor = primary)
             )
+        }
+
+        if (selected == null && savedSurahNumber > 0) {
+            surahs.firstOrNull { it.number == savedSurahNumber }?.let { lastRead ->
+                Card(Modifier.fillMaxWidth().padding(horizontal = 20.dp), colors = CardDefaults.cardColors(containerColor = surface), shape = RoundedCornerShape(18.dp)) {
+                    Row(Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                            Text("متابعة القراءة", color = ink, fontWeight = FontWeight.Bold)
+                            Text("سورة ${lastRead.name} • الآية ${preferences.getInt("last_ayah_${lastRead.number}", 1)}", color = muted, fontSize = 11.sp)
+                        }
+                        Button(onClick = { loadSurah(lastRead) }) { Text("متابعة") }
+                    }
+                }
+            }
         }
 
         if (loading) {
@@ -227,7 +317,49 @@ internal fun QuranBrowserScreen(
                 }
             }
         } else {
+            selected?.let { activeSurah ->
+                Card(Modifier.fillMaxWidth().padding(horizontal = 20.dp), colors = CardDefaults.cardColors(containerColor = surface), shape = RoundedCornerShape(22.dp)) {
+                    Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                Text("استماع إلى السورة", color = ink, fontWeight = FontWeight.Bold)
+                                Text(audioMessage, color = muted, fontSize = 11.sp)
+                            }
+                            TextButton(onClick = { reciterMenuExpanded = true }) { Text(reciters[reciterIndex].first, color = primary) }
+                            DropdownMenu(expanded = reciterMenuExpanded, onDismissRequest = { reciterMenuExpanded = false }) {
+                                reciters.forEachIndexed { index, reciter ->
+                                    DropdownMenuItem(text = { Text(reciter.first) }, onClick = {
+                                        reciterIndex = index
+                                        reciterMenuExpanded = false
+                                        audioMessage = "تم اختيار ${reciter.first}"
+                                    })
+                                }
+                            }
+                        }
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Button(onClick = {
+                                if (isPlayingAudio) {
+                                    playerRef.value?.pause()
+                                    isPlayingAudio = false
+                                    audioMessage = "تم إيقاف التلاوة مؤقتاً"
+                                } else playSurahAudio(activeSurah)
+                            }, enabled = !isPreparingAudio, modifier = Modifier.weight(1f)) {
+                                if (isPreparingAudio) CircularProgressIndicator(modifier = Modifier.size(17.dp), strokeWidth = 2.dp)
+                                else Text(if (isPlayingAudio) "إيقاف مؤقت" else "تشغيل التلاوة")
+                            }
+                            IconButton(onClick = {
+                                playerRef.value?.release()
+                                playerRef.value = null
+                                isPreparingAudio = false
+                                isPlayingAudio = false
+                                audioMessage = "تم إيقاف التلاوة"
+                            }) { Icon(Icons.Rounded.Refresh, contentDescription = "إيقاف الصوت", tint = primary) }
+                        }
+                    }
+                }
+            }
             LazyColumn(
+                state = readingListState,
                 Modifier.fillMaxSize(),
                 contentPadding = androidx.compose.foundation.layout.PaddingValues(
                     start = 20.dp, end = 20.dp, bottom = 28.dp
