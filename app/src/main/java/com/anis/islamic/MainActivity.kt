@@ -3,11 +3,17 @@ package com.anis.islamic
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
-import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -16,6 +22,8 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -24,8 +32,11 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-private val Emerald = Color(0xFF0D7665)
-private val Gold = Color(0xFFD6B675)
+private val Emerald = Color(0xFF087F68)
+private val EmeraldDark = Color(0xFF075747)
+private val Gold = Color(0xFFD9B978)
+private val LightCanvas = Color(0xFFF5F7F4)
+private val DarkCanvas = Color(0xFF101916)
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -34,113 +45,74 @@ class MainActivity : ComponentActivity() {
     }
 }
 
+private data class NavItem(val title: String, val icon: ImageVector)
+private data class Prayer(val name: String, val time: String, val icon: ImageVector)
+
 @Composable
 private fun AnisApp() {
     var dark by remember { mutableStateOf(false) }
-    var selected by remember { mutableIntStateOf(0) }
-    val background = if (dark) Color(0xFF101916) else Color(0xFFF5F7F4)
-    val surface = if (dark) Color(0xFF1B2722) else Color.White
-    val foreground = if (dark) Color(0xFFEAF1EC) else Color(0xFF1B2923)
-    val muted = if (dark) Color(0xFFAABBB0) else Color(0xFF718078)
+    var selectedTab by remember { mutableIntStateOf(0) }
+    val canvas = if (dark) DarkCanvas else LightCanvas
+    val surface = if (dark) Color(0xFF1B2822) else Color.White
+    val ink = if (dark) Color(0xFFEAF2ED) else Color(0xFF17251F)
+    val muted = if (dark) Color(0xFFA5B7AC) else Color(0xFF718078)
+    val primary = if (dark) Color(0xFF79CDB5) else Emerald
+    val navItems = listOf(
+        NavItem("الرئيسية", Icons.Rounded.Home),
+        NavItem("القرآن", Icons.Rounded.MenuBook),
+        NavItem("الأذكار", Icons.Rounded.AutoAwesome),
+        NavItem("المزيد", Icons.Rounded.GridView)
+    )
 
     MaterialTheme(
         colorScheme = if (dark) darkColorScheme(
-            primary = Color(0xFF72C8B1), background = background, surface = surface
+            primary = primary, background = canvas, surface = surface,
+            onBackground = ink, onSurface = ink
         ) else lightColorScheme(
-            primary = Emerald, background = background, surface = surface
+            primary = primary, background = canvas, surface = surface,
+            onBackground = ink, onSurface = ink
         )
     ) {
         Scaffold(
-            containerColor = background,
+            containerColor = canvas,
             bottomBar = {
-                NavigationBar(containerColor = surface) {
-                    val items = listOf(
-                        Triple("الرئيسية", Icons.Rounded.Home, 0),
-                        Triple("القرآن", Icons.Rounded.MenuBook, 1),
-                        Triple("الأذكار", Icons.Rounded.AutoAwesome, 2),
-                        Triple("المزيد", Icons.Rounded.GridView, 3)
-                    )
-                    items.forEach { (label, icon, index) ->
+                NavigationBar(
+                    containerColor = surface,
+                    contentColor = primary,
+                    tonalElevation = 8.dp
+                ) {
+                    navItems.forEachIndexed { index, item ->
                         NavigationBarItem(
-                            selected = selected == index,
-                            onClick = { selected = index },
-                            icon = { Icon(icon, contentDescription = label) },
-                            label = { Text(label, fontSize = 11.sp) }
+                            selected = selectedTab == index,
+                            onClick = { selectedTab = index },
+                            icon = {
+                                Icon(item.icon, contentDescription = item.title,
+                                    modifier = Modifier.size(22.dp))
+                            },
+                            label = { Text(item.title, fontSize = 11.sp, fontWeight = if (selectedTab == index) FontWeight.Bold else FontWeight.Medium) },
+                            colors = NavigationBarItemDefaults.colors(
+                                selectedIconColor = Color.White,
+                                selectedTextColor = primary,
+                                indicatorColor = primary,
+                                unselectedIconColor = muted,
+                                unselectedTextColor = muted
+                            )
                         )
                     }
                 }
             }
         ) { padding ->
-            LazyColumn(
+            AnimatedContent(
+                targetState = selectedTab,
                 modifier = Modifier.fillMaxSize().padding(padding),
-                contentPadding = PaddingValues(20.dp),
-                verticalArrangement = Arrangement.spacedBy(18.dp)
-            ) {
-                item {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Column(Modifier.weight(1f)) {
-                            Text("السلام عليكم", color = muted, fontSize = 14.sp)
-                            Text("مرحباً بك في أنيس", color = foreground, fontSize = 23.sp, fontWeight = FontWeight.Bold)
-                        }
-                        Surface(shape = CircleShape, color = surface, onClick = { dark = !dark }) {
-                            Icon(
-                                if (dark) Icons.Rounded.LightMode else Icons.Rounded.DarkMode,
-                                contentDescription = "تغيير المظهر",
-                                tint = foreground,
-                                modifier = Modifier.padding(12.dp).size(22.dp)
-                            )
-                        }
-                    }
-                }
-                item {
-                    Box(
-                        Modifier.fillMaxWidth()
-                            .background(
-                                Brush.linearGradient(listOf(Color(0xFF0D7665), Color(0xFF174B42))),
-                                RoundedCornerShape(26.dp)
-                            ).padding(22.dp)
-                    ) {
-                        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                            Text("وَاذْكُر رَّبَّكَ كَثِيرًا", color = Color.White, fontSize = 21.sp, fontWeight = FontWeight.Bold)
-                            Text("اجعل يومك عامراً بذكر الله", color = Color(0xFFD7E9E1), fontSize = 13.sp)
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Text("ابدأ رحلتك", color = Color.White, fontWeight = FontWeight.SemiBold)
-                                Spacer(Modifier.width(8.dp))
-                                Icon(Icons.Rounded.ArrowBack, contentDescription = null, tint = Gold)
-                            }
-                        }
-                    }
-                }
-                item {
-                    SectionTitle("مواقيت الصلاة", "عرض الكل", foreground)
-                    Card(shape = RoundedCornerShape(22.dp), colors = CardDefaults.cardColors(containerColor = surface)) {
-                        Row(Modifier.fillMaxWidth().padding(18.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-                            Column {
-                                Text("الصلاة القادمة", color = muted, fontSize = 12.sp)
-                                Text("المغرب", color = foreground, fontSize = 22.sp, fontWeight = FontWeight.Bold)
-                            }
-                            Column(horizontalAlignment = Alignment.End) {
-                                Text("--:--", color = Emerald, fontSize = 25.sp, fontWeight = FontWeight.Bold)
-                                Text("اضبط موقعك لمعرفة الوقت", color = muted, fontSize = 10.sp)
-                            }
-                        }
-                    }
-                }
-                item {
-                    SectionTitle("رفيق عبادتك", "استكشف", foreground)
-                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        FeatureRow("القرآن الكريم", "تلاوة وتدبر واستماع", Icons.Rounded.MenuBook, surface, foreground, muted) { selected = 1 }
-                        FeatureRow("الأذكار اليومية", "أذكار الصباح والمساء", Icons.Rounded.AutoAwesome, surface, foreground, muted) { selected = 2 }
-                        FeatureRow("السبحة الإلكترونية", "أكثر من ذكر الله", Icons.Rounded.Fingerprint, surface, foreground, muted) { selected = 3 }
-                        FeatureRow("اتجاه القبلة", "اعرف اتجاه القبلة", Icons.Rounded.Explore, surface, foreground, muted) { selected = 3 }
-                    }
-                }
-                item {
-                    Text(
-                        "أنيس • رفيقك إلى الطمأنينة",
-                        modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp),
-                        color = muted, textAlign = TextAlign.Center, fontSize = 12.sp
-                    )
+                transitionSpec = { fadeIn() togetherWith fadeOut() },
+                label = "main_tab_transition"
+            ) { tab ->
+                when (tab) {
+                    0 -> HomeScreen(dark, { dark = !dark }, surface, ink, muted, primary, { selectedTab = it })
+                    1 -> QuranScreen(surface, ink, muted, primary)
+                    2 -> AdhkarScreen(surface, ink, muted, primary)
+                    else -> MoreScreen(dark, { dark = !dark }, surface, ink, muted, primary)
                 }
             }
         }
@@ -148,31 +120,272 @@ private fun AnisApp() {
 }
 
 @Composable
-private fun SectionTitle(title: String, action: String, color: Color) {
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-        Text(title, color = color, fontSize = 18.sp, fontWeight = FontWeight.Bold)
-        Text(action, color = Emerald, fontSize = 12.sp)
+private fun HomeScreen(
+    dark: Boolean, onTheme: () -> Unit, surface: Color, ink: Color,
+    muted: Color, primary: Color, onNavigate: (Int) -> Unit
+) {
+    LazyColumn(
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 18.dp, bottom = 26.dp),
+        verticalArrangement = Arrangement.spacedBy(22.dp)
+    ) {
+        item {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text("السلام عليكم ورحمة الله", color = muted, fontSize = 13.sp)
+                    Text("مرحباً بك في أنيس", color = ink, fontSize = 24.sp, fontWeight = FontWeight.Bold)
+                }
+                CircleIconButton(if (dark) Icons.Rounded.LightMode else Icons.Rounded.DarkMode, "تغيير المظهر", surface, ink, onTheme)
+                Spacer(Modifier.width(9.dp))
+                CircleIconButton(Icons.Rounded.NotificationsNone, "الإشعارات", surface, ink) { }
+            }
+        }
+        item { DailyVerseCard() }
+        item {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                SectionHeader("مواقيت الصلاة", "اليوم", ink, muted)
+                PrayerSummaryCard(surface, ink, muted, primary)
+            }
+        }
+        item {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                SectionHeader("مساحتك الإيمانية", "اكتشف", ink, muted)
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    QuickAction("القرآن الكريم", Icons.Rounded.MenuBook, Color(0xFF16836B), Modifier.weight(1f)) { onNavigate(1) }
+                    QuickAction("الأذكار", Icons.Rounded.AutoAwesome, Color(0xFFB18A4D), Modifier.weight(1f)) { onNavigate(2) }
+                    QuickAction("السبحة", Icons.Rounded.Fingerprint, Color(0xFF637DA6), Modifier.weight(1f)) { onNavigate(3) }
+                }
+            }
+        }
+        item {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                SectionHeader("تابع رحلتك", "المزيد", ink, muted)
+                FeatureRow("آخر قراءة", "سورة الرحمن • أكمل من حيث توقفت", Icons.Rounded.BookmarkBorder, surface, ink, muted, primary) { onNavigate(1) }
+                FeatureRow("أذكار الصباح", "اجعل بداية يومك عامرة بالذكر", Icons.Rounded.WbSunny, surface, ink, muted, primary) { onNavigate(2) }
+            }
+        }
+        item {
+            Text("أنيس • رفيقك إلى الطمأنينة", Modifier.fillMaxWidth().padding(top = 4.dp), color = muted, textAlign = TextAlign.Center, fontSize = 12.sp)
+        }
     }
-    Spacer(Modifier.height(10.dp))
+}
+
+@Composable
+private fun DailyVerseCard() {
+    Box(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp))
+            .background(Brush.linearGradient(listOf(Color(0xFF0B806A), Color(0xFF064B40))))
+    ) {
+        Column(Modifier.fillMaxWidth().padding(22.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Surface(color = Color.White.copy(alpha = 0.13f), shape = CircleShape) {
+                    Icon(Icons.Rounded.AutoAwesome, null, tint = Gold, modifier = Modifier.padding(9.dp).size(18.dp))
+                }
+                Spacer(Modifier.width(9.dp))
+                Text("نور يومك", color = Color(0xFFE0EEE8), fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                Spacer(Modifier.weight(1f))
+                Text("﴿ ﴾", color = Gold, fontSize = 19.sp)
+            }
+            Text(
+                "فَاذْكُرُونِي أَذْكُرْكُمْ",
+                color = Color.White, fontSize = 25.sp, fontWeight = FontWeight.Bold,
+                textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth()
+            )
+            Text("سورة البقرة • الآية 152", color = Color(0xFFD1E6DD), fontSize = 12.sp, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+            HorizontalDivider(color = Color.White.copy(alpha = 0.18f))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("ابدأ بذكر الله", color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+                Spacer(Modifier.weight(1f))
+                Icon(Icons.Rounded.ArrowBack, null, tint = Gold)
+            }
+        }
+    }
+}
+
+@Composable
+private fun PrayerSummaryCard(surface: Color, ink: Color, muted: Color, primary: Color) {
+    val prayers = listOf(
+        Prayer("الفجر", "--:--", Icons.Rounded.DarkMode),
+        Prayer("الظهر", "--:--", Icons.Rounded.WbSunny),
+        Prayer("العصر", "--:--", Icons.Rounded.WbCloudy),
+        Prayer("المغرب", "--:--", Icons.Rounded.NightsStay),
+        Prayer("العشاء", "--:--", Icons.Rounded.Bedtime)
+    )
+    Card(shape = RoundedCornerShape(24.dp), colors = CardDefaults.cardColors(containerColor = surface)) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text("الصلاة القادمة", color = muted, fontSize = 12.sp)
+                    Text("حدد موقعك لعرض المواقيت", color = ink, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                }
+                Surface(color = primary.copy(alpha = 0.11f), shape = RoundedCornerShape(15.dp)) {
+                    Icon(Icons.Rounded.AccessTime, null, tint = primary, modifier = Modifier.padding(12.dp).size(22.dp))
+                }
+            }
+            HorizontalDivider(color = muted.copy(alpha = 0.15f))
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                prayers.forEach { prayer ->
+                    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Icon(prayer.icon, null, tint = muted, modifier = Modifier.size(17.dp))
+                        Text(prayer.name, color = ink, fontSize = 10.sp, fontWeight = FontWeight.Medium)
+                        Text(prayer.time, color = muted, fontSize = 10.sp)
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun QuranScreen(surface: Color, ink: Color, muted: Color, primary: Color) {
+    val surahs = listOf(
+        "الفاتحة" to "7 آيات • مكية",
+        "البقرة" to "286 آية • مدنية",
+        "آل عمران" to "200 آية • مدنية",
+        "النساء" to "176 آية • مدنية",
+        "المائدة" to "120 آية • مدنية",
+        "الأنعام" to "165 آية • مكية"
+    )
+    LazyColumn(
+        Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(20.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp)
+    ) {
+        item {
+            Text("القرآن الكريم", color = ink, fontSize = 27.sp, fontWeight = FontWeight.Bold)
+            Text("اقرأ، تدبر، وارتقِ", color = muted, fontSize = 13.sp)
+        }
+        item {
+            Card(colors = CardDefaults.cardColors(containerColor = primary), shape = RoundedCornerShape(24.dp)) {
+                Row(Modifier.fillMaxWidth().padding(18.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text("متابعة القراءة", color = Color.White.copy(alpha = 0.8f), fontSize = 12.sp)
+                        Text("سورة الرحمن", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                        Text("آخر موضع قراءة محفوظ محلياً لاحقاً", color = Color.White.copy(alpha = 0.8f), fontSize = 11.sp)
+                    }
+                    Icon(Icons.Rounded.MenuBook, null, tint = Color.White, modifier = Modifier.size(38.dp))
+                }
+            }
+        }
+        item { SectionHeader("فهرس السور", "114 سورة", ink, muted) }
+        items(surahs) { (name, detail) ->
+            FeatureRow(name, detail, Icons.Rounded.MenuBook, surface, ink, muted, primary) { }
+        }
+        item { Text("الفهرس المعروض نموذج أولي؛ ستُربط بيانات المصحف الموثوقة في مرحلة البيانات.", color = muted, fontSize = 11.sp) }
+    }
+}
+
+@Composable
+private fun AdhkarScreen(surface: Color, ink: Color, muted: Color, primary: Color) {
+    val categories = listOf(
+        Triple("أذكار الصباح", "أذكار بداية اليوم", Icons.Rounded.WbSunny),
+        Triple("أذكار المساء", "أذكار نهاية اليوم", Icons.Rounded.NightsStay),
+        Triple("أذكار بعد الصلاة", "أذكار مأثورة بعد الفريضة", Icons.Rounded.Mosque),
+        Triple("أذكار متنوعة", "ذكر ودعاء في مختلف الأوقات", Icons.Rounded.FavoriteBorder)
+    )
+    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        item {
+            Text("الأذكار اليومية", color = ink, fontSize = 27.sp, fontWeight = FontWeight.Bold)
+            Text("طمأنينة لقلبك في كل وقت", color = muted, fontSize = 13.sp)
+        }
+        item {
+            Card(colors = CardDefaults.cardColors(containerColor = surface), shape = RoundedCornerShape(22.dp)) {
+                Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("وَاذْكُرُوا اللَّهَ كَثِيرًا", color = primary, fontSize = 21.sp, fontWeight = FontWeight.Bold)
+                    Text("اجعل لسانك رطباً بذكر الله", color = muted, fontSize = 12.sp)
+                }
+            }
+        }
+        items(categories) { (title, subtitle, icon) ->
+            FeatureRow(title, subtitle, icon, surface, ink, muted, primary) { }
+        }
+        item { Text("سيتم ربط نصوص الأذكار بمصدر موثوق مع توثيقها.", color = muted, fontSize = 11.sp) }
+    }
+}
+
+@Composable
+private fun MoreScreen(dark: Boolean, onTheme: () -> Unit, surface: Color, ink: Color, muted: Color, primary: Color) {
+    var count by remember { mutableIntStateOf(0) }
+    val scale by animateFloatAsState(if (count > 0) 1.04f else 1f, label = "counter_scale")
+    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        item {
+            Text("المزيد", color = ink, fontSize = 27.sp, fontWeight = FontWeight.Bold)
+            Text("أدوات وإعدادات أنيس", color = muted, fontSize = 13.sp)
+        }
+        item {
+            Card(colors = CardDefaults.cardColors(containerColor = surface), shape = RoundedCornerShape(24.dp)) {
+                Column(Modifier.fillMaxWidth().padding(20.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Text("السبحة الإلكترونية", color = ink, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+                    Text(count.toString(), color = primary, fontSize = 42.sp, fontWeight = FontWeight.Bold, modifier = Modifier.scale(scale))
+                    Button(onClick = { count++ }, colors = ButtonDefaults.buttonColors(containerColor = primary), shape = CircleShape) {
+                        Icon(Icons.Rounded.Add, null)
+                        Spacer(Modifier.width(6.dp))
+                        Text("تسبيح")
+                    }
+                    TextButton(onClick = { count = 0 }) { Text("إعادة التصفير", color = muted) }
+                }
+            }
+        }
+        item { FeatureRow("اتجاه القبلة", "يتطلب مستشعر الاتجاه والموقع", Icons.Rounded.Explore, surface, ink, muted, primary) { } }
+        item { FeatureRow("الإعدادات", "المظهر والتفضيلات والخصوصية", Icons.Rounded.Settings, surface, ink, muted, primary, onTheme) }
+        item {
+            Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(surface).clickable { onTheme() }.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+                Icon(if (dark) Icons.Rounded.LightMode else Icons.Rounded.DarkMode, null, tint = primary)
+                Spacer(Modifier.width(12.dp))
+                Text(if (dark) "الوضع الفاتح" else "الوضع الداكن", color = ink, modifier = Modifier.weight(1f))
+                Switch(checked = dark, onCheckedChange = { onTheme() })
+            }
+        }
+    }
+}
+
+@Composable
+private fun SectionHeader(title: String, trailing: String, ink: Color, muted: Color) {
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Text(title, color = ink, fontSize = 17.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+        Text(trailing, color = muted, fontSize = 11.sp)
+    }
+}
+
+@Composable
+private fun CircleIconButton(icon: ImageVector, description: String, surface: Color, ink: Color, onClick: () -> Unit) {
+    Surface(onClick = onClick, shape = CircleShape, color = surface, shadowElevation = 1.dp) {
+        Icon(icon, contentDescription = description, tint = ink, modifier = Modifier.padding(12.dp).size(21.dp))
+    }
+}
+
+@Composable
+private fun QuickAction(title: String, icon: ImageVector, tint: Color, modifier: Modifier, onClick: () -> Unit) {
+    val pressedScale by animateFloatAsState(1f, label = "quick_action_scale")
+    Card(
+        modifier = modifier.scale(pressedScale).clickable(onClick = onClick),
+        shape = RoundedCornerShape(20.dp),
+        colors = CardDefaults.cardColors(containerColor = tint.copy(alpha = 0.10f))
+    ) {
+        Column(Modifier.fillMaxWidth().padding(vertical = 16.dp, horizontal = 7.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(9.dp)) {
+            Icon(icon, contentDescription = title, tint = tint, modifier = Modifier.size(25.dp))
+            Text(title, color = tint, fontSize = 11.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
+        }
+    }
 }
 
 @Composable
 private fun FeatureRow(
-    title: String, subtitle: String, icon: ImageVector,
-    surface: Color, foreground: Color, muted: Color, onClick: () -> Unit
+    title: String, subtitle: String, icon: ImageVector, surface: Color,
+    ink: Color, muted: Color, primary: Color, onClick: () -> Unit = {}
 ) {
     Row(
-        Modifier.fillMaxWidth().background(surface, RoundedCornerShape(18.dp))
-            .clickable(onClick = onClick).padding(15.dp),
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(19.dp)).background(surface)
+            .clickable(onClick = onClick).animateContentSize().padding(14.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Box(Modifier.size(46.dp).background(Emerald.copy(alpha = 0.12f), RoundedCornerShape(14.dp)), contentAlignment = Alignment.Center) {
-            Icon(icon, contentDescription = null, tint = Emerald, modifier = Modifier.size(23.dp))
+        Box(Modifier.size(45.dp).clip(RoundedCornerShape(14.dp)).background(primary.copy(alpha = 0.11f)), contentAlignment = Alignment.Center) {
+            Icon(icon, contentDescription = null, tint = primary, modifier = Modifier.size(22.dp))
         }
         Spacer(Modifier.width(13.dp))
-        Column(Modifier.weight(1f)) {
-            Text(title, color = foreground, fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
-            Text(subtitle, color = muted, fontSize = 12.sp)
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            Text(title, color = ink, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+            Text(subtitle, color = muted, fontSize = 11.sp)
         }
         Icon(Icons.Rounded.ChevronLeft, contentDescription = null, tint = muted)
     }
