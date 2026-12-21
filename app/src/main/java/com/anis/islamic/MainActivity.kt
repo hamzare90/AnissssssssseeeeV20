@@ -184,15 +184,15 @@ private fun HomeScreen(
 ) {
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 16.dp, bottom = 28.dp),
-        verticalArrangement = Arrangement.spacedBy(19.dp)
+        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 28.dp, bottom = 30.dp),
+        verticalArrangement = Arrangement.spacedBy(24.dp)
     ) {
         item {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text("السلام عليكم ورحمة الله", color = muted, fontSize = 12.sp)
-                    Text("أهلاً بك في أنيس", color = ink, fontSize = 25.sp, fontWeight = FontWeight.ExtraBold)
-                    Text("رفيقك في رحلتك الإيمانية", color = primary, fontSize = 11.sp, fontWeight = FontWeight.Medium)
+                    Text("السلام عليكم ورحمة الله", color = muted, fontSize = 13.sp)
+                    Text("أهلاً بك في أنيس", color = ink, fontSize = 29.sp, fontWeight = FontWeight.ExtraBold)
+                    Text("رفيقك في رحلتك الإيمانية", color = primary, fontSize = 13.sp, fontWeight = FontWeight.Medium)
                 }
                 CircleIconButton(if (dark) Icons.Rounded.LightMode else Icons.Rounded.DarkMode, "تغيير المظهر", surface, ink, onTheme)
                 Spacer(Modifier.width(8.dp))
@@ -238,16 +238,16 @@ private fun DailyVerseCard() {
             .border(1.dp, Gold.copy(alpha = 0.42f), RoundedCornerShape(30.dp))
     ) {
         Box(
-            Modifier.align(Alignment.TopEnd).padding(15.dp).size(94.dp)
+            Modifier.align(Alignment.TopEnd).padding(15.dp).size(116.dp)
                 .border(1.dp, Gold.copy(alpha = 0.20f), CircleShape)
         )
         Box(
-            Modifier.align(Alignment.TopEnd).padding(27.dp).size(70.dp)
+            Modifier.align(Alignment.TopEnd).padding(31.dp).size(86.dp)
                 .border(1.dp, Gold.copy(alpha = 0.17f), CircleShape)
         )
         Column(
-            Modifier.fillMaxWidth().padding(horizontal = 21.dp, vertical = 20.dp),
-            verticalArrangement = Arrangement.spacedBy(13.dp)
+            Modifier.fillMaxWidth().heightIn(min = 258.dp).padding(horizontal = 24.dp, vertical = 24.dp),
+            verticalArrangement = Arrangement.SpaceBetween
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Surface(color = Gold.copy(alpha = 0.16f), shape = RoundedCornerShape(50)) {
@@ -262,9 +262,9 @@ private fun DailyVerseCard() {
             }
             Text(
                 "فَاذْكُرُونِي أَذْكُرْكُمْ",
-                color = Color.White, fontSize = 27.sp, lineHeight = 43.sp,
+                color = Color.White, fontSize = 32.sp, lineHeight = 50.sp,
                 fontWeight = FontWeight.Bold, textAlign = TextAlign.Center,
-                modifier = Modifier.fillMaxWidth().padding(vertical = 3.dp)
+                modifier = Modifier.fillMaxWidth().padding(vertical = 9.dp)
             )
             Text("سورة البقرة  •  الآية ١٥٢", color = Color(0xFFD8E9E1), fontSize = 11.sp, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
             HorizontalDivider(color = Color.White.copy(alpha = .19f))
@@ -322,10 +322,10 @@ private fun PrayerSummaryCard(surface: Color, ink: Color, muted: Color, primary:
         colors = CardDefaults.cardColors(containerColor = surface.copy(alpha = 0.78f)),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
     ) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(18.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
-                    Text("الصلاة القادمة", color = muted, fontSize = 12.sp)
+                    Text("الصلاة القادمة", color = muted, fontSize = 13.sp)
                     Text(
                         when {
                             loading -> "جارٍ تحميل المواقيت…"
@@ -333,7 +333,7 @@ private fun PrayerSummaryCard(surface: Color, ink: Color, muted: Color, primary:
                             times.isEmpty() -> "مواقيت $city"
                             else -> "$next • ${times[next] ?: "--:--"}"
                         },
-                        color = ink, fontSize = 16.sp, fontWeight = FontWeight.Bold
+                        color = ink, fontSize = 18.sp, fontWeight = FontWeight.Bold
                     )
                     Text("$city، $country", color = muted, fontSize = 11.sp)
                 }
@@ -345,7 +345,7 @@ private fun PrayerSummaryCard(surface: Color, ink: Color, muted: Color, primary:
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 names.forEachIndexed { index, name ->
                     Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Icon(icons[index], null, tint = if (name == next && !failed) primary else muted, modifier = Modifier.size(17.dp))
+                        Icon(icons[index], null, tint = if (name == next && !failed) primary else muted, modifier = Modifier.size(19.dp))
                         Text(name, color = ink, fontSize = 10.sp, fontWeight = FontWeight.Medium)
                         Text(times[name] ?: "--:--", color = muted, fontSize = 10.sp)
                     }
