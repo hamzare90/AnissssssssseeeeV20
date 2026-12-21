@@ -280,7 +280,7 @@ private fun AdhkarScreen(surface: Color, ink: Color, muted: Color, primary: Colo
     val categories = listOf(
         Triple("أذكار الصباح", "أذكار بداية اليوم", Icons.Rounded.WbSunny),
         Triple("أذكار المساء", "أذكار نهاية اليوم", Icons.Rounded.NightsStay),
-        Triple("أذكار بعد الصلاة", "أذكار مأثورة بعد الفريضة", Icons.Rounded.Mosque),
+        Triple("أذكار بعد الصلاة", "أذكار مأثورة بعد الفريضة", Icons.Rounded.Favorite),
         Triple("أذكار متنوعة", "ذكر ودعاء في مختلف الأوقات", Icons.Rounded.FavoriteBorder)
     )
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
