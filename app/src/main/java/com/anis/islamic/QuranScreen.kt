@@ -394,6 +394,10 @@ internal fun QuranBrowserScreen(
                     }
                 }
                 items(ayahs, key = { it.numberInSurah }) { ayah ->
+                    var showTafsir by remember(ayah.numberInSurah) { mutableStateOf(false) }
+                    var tafsirText by remember(ayah.numberInSurah) { mutableStateOf<String?>(null) }
+                    var tafsirLoading by remember(ayah.numberInSurah) { mutableStateOf(false) }
+                    var tafsirError by remember(ayah.numberInSurah) { mutableStateOf(false) }
                     Column(
                         Modifier.fillMaxWidth().padding(vertical = 5.dp),
                         verticalArrangement = Arrangement.spacedBy(10.dp)
@@ -406,6 +410,46 @@ internal fun QuranBrowserScreen(
                             lineHeight = 43.sp,
                             textAlign = TextAlign.Justify
                         )
+                        TextButton(onClick = {
+                            showTafsir = !showTafsir
+                            if (showTafsir && tafsirText == null && !tafsirLoading && !tafsirError) {
+                                tafsirLoading = true
+                                scope.launch {
+                                    try {
+                                        tafsirText = withContext(Dispatchers.IO) {
+                                            val result = requestJson("https://api.alquran.cloud/v1/ayah/${activeSurah.number}:${ayah.numberInSurah}/ar.muyassar")
+                                            result.getJSONObject("data").getString("text")
+                                        }
+                                    } catch (_: Exception) {
+                                        tafsirError = true
+                                    } finally {
+                                        tafsirLoading = false
+                                    }
+                                }
+                            }
+                        }) {
+                            Text(if (showTafsir) "إخفاء التفسير" else "التفسير الميسر", color = primary)
+                        }
+                        if (showTafsir) {
+                            Card(
+                                Modifier.fillMaxWidth(),
+                                colors = CardDefaults.cardColors(containerColor = surface),
+                                shape = RoundedCornerShape(16.dp)
+                            ) {
+                                Text(
+                                    when {
+                                        tafsirLoading -> "جارٍ تحميل التفسير…"
+                                        tafsirError -> "تعذر تحميل التفسير. تحقق من الإنترنت وحاول مجدداً."
+                                        else -> tafsirText ?: ""
+                                    },
+                                    Modifier.fillMaxWidth().padding(14.dp),
+                                    color = muted,
+                                    fontSize = 14.sp,
+                                    lineHeight = 25.sp,
+                                    textAlign = TextAlign.Start
+                                )
+                            }
+                        }
                         Row(
                             Modifier.fillMaxWidth(),
                             verticalAlignment = Alignment.CenterVertically
