@@ -33,6 +33,14 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import org.json.JSONObject
+import java.net.HttpURLConnection
+import java.net.URL
+import java.net.URLEncoder
+import java.time.LocalTime
+import java.time.format.DateTimeFormatter
 
 private val Emerald = Color(0xFF087F68)
 private val EmeraldDark = Color(0xFF075747)
@@ -254,13 +262,43 @@ private fun DailyVerseCard() {
 
 @Composable
 private fun PrayerSummaryCard(surface: Color, ink: Color, muted: Color, primary: Color) {
-    val prayers = listOf(
-        Prayer("الفجر", "--:--", Icons.Rounded.DarkMode),
-        Prayer("الظهر", "--:--", Icons.Rounded.WbSunny),
-        Prayer("العصر", "--:--", Icons.Rounded.WbCloudy),
-        Prayer("المغرب", "--:--", Icons.Rounded.NightsStay),
-        Prayer("العشاء", "--:--", Icons.Rounded.Bedtime)
-    )
+    val context = LocalContext.current
+    val prefs = remember { context.getSharedPreferences("anis_prayer", 0) }
+    val city = remember { prefs.getString("city", "Casablanca") ?: "Casablanca" }
+    val country = remember { prefs.getString("country", "Morocco") ?: "Morocco" }
+    var times by remember { mutableStateOf<Map<String, String>>(emptyMap()) }
+    var loading by remember { mutableStateOf(false) }
+    var failed by remember { mutableStateOf(false) }
+    LaunchedEffect(city, country) {
+        loading = true
+        failed = false
+        try {
+            times = withContext(Dispatchers.IO) {
+                val url = "https://api.aladhan.com/v1/timingsByCity?city=${URLEncoder.encode(city, "UTF-8")}&country=${URLEncoder.encode(country, "UTF-8")}&method=3"
+                val connection = (URL(url).openConnection() as HttpURLConnection).apply {
+                    connectTimeout = 12000
+                    readTimeout = 15000
+                }
+                try {
+                    val response = connection.inputStream.bufferedReader().use { it.readText() }
+                    val root = JSONObject(response)
+                    if (root.optInt("code") != 200) throw IllegalStateException("Prayer API error")
+                    val data = root.getJSONObject("data").getJSONObject("timings")
+                    listOf("الفجر" to "Fajr", "الظهر" to "Dhuhr", "العصر" to "Asr", "المغرب" to "Maghrib", "العشاء" to "Isha")
+                        .associate { (name, key) -> name to data.optString(key).substringBefore(" ") }
+                } finally { connection.disconnect() }
+            }
+        } catch (_: Exception) {
+            failed = true
+        } finally { loading = false }
+    }
+    val names = listOf("الفجر", "الظهر", "العصر", "المغرب", "العشاء")
+    val icons = listOf(Icons.Rounded.DarkMode, Icons.Rounded.WbSunny, Icons.Rounded.WbCloudy, Icons.Rounded.NightsStay, Icons.Rounded.Bedtime)
+    val now = LocalTime.now()
+    val next = names.firstOrNull { name ->
+        val value = times[name]?.let { runCatching { LocalTime.parse(it, DateTimeFormatter.ofPattern("HH:mm")) }.getOrNull() }
+        value != null && value.isAfter(now)
+    } ?: "الفجر"
     Card(
         modifier = Modifier.border(1.dp, primary.copy(alpha = 0.12f), RoundedCornerShape(24.dp)),
         shape = RoundedCornerShape(24.dp),
@@ -271,7 +309,16 @@ private fun PrayerSummaryCard(surface: Color, ink: Color, muted: Color, primary:
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     Text("الصلاة القادمة", color = muted, fontSize = 12.sp)
-                    Text("حدد موقعك لعرض المواقيت", color = ink, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                    Text(
+                        when {
+                            loading -> "جارٍ تحميل المواقيت…"
+                            failed -> "تعذر تحميل المواقيت"
+                            times.isEmpty() -> "مواقيت $city"
+                            else -> "$next • ${times[next] ?: "--:--"}"
+                        },
+                        color = ink, fontSize = 16.sp, fontWeight = FontWeight.Bold
+                    )
+                    Text("$city، $country", color = muted, fontSize = 11.sp)
                 }
                 Surface(color = primary.copy(alpha = 0.11f), shape = RoundedCornerShape(15.dp)) {
                     Icon(Icons.Rounded.AccessTime, null, tint = primary, modifier = Modifier.padding(12.dp).size(22.dp))
@@ -279,18 +326,18 @@ private fun PrayerSummaryCard(surface: Color, ink: Color, muted: Color, primary:
             }
             HorizontalDivider(color = muted.copy(alpha = 0.15f))
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                prayers.forEach { prayer ->
+                names.forEachIndexed { index, name ->
                     Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Icon(prayer.icon, null, tint = muted, modifier = Modifier.size(17.dp))
-                        Text(prayer.name, color = ink, fontSize = 10.sp, fontWeight = FontWeight.Medium)
-                        Text(prayer.time, color = muted, fontSize = 10.sp)
+                        Icon(icons[index], null, tint = if (name == next && !failed) primary else muted, modifier = Modifier.size(17.dp))
+                        Text(name, color = ink, fontSize = 10.sp, fontWeight = FontWeight.Medium)
+                        Text(times[name] ?: "--:--", color = muted, fontSize = 10.sp)
                     }
                 }
             }
+            if (failed) Text("افتح «المزيد ← مواقيت الصلاة» وحدد مدينتك أو تحقق من الإنترنت.", color = muted, fontSize = 10.sp)
         }
     }
 }
-
 @Composable
 private fun QuranScreen(surface: Color, ink: Color, muted: Color, primary: Color) {
     QuranBrowserScreen(surface, ink, muted, primary)
