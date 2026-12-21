@@ -170,7 +170,7 @@ private fun AnisApp() {
                     0 -> HomeScreen(dark, { toggleTheme() }, surface, ink, muted, primary, { selectedTab = it })
                     1 -> QuranScreen(surface, ink, muted, primary)
                     2 -> AdhkarScreen(surface, ink, muted, primary)
-                    else -> MoreScreen(dark, { dark = !dark }, surface, ink, muted, primary)
+                    else -> MoreScreen(dark, { toggleTheme() }, surface, ink, muted, primary)
                 }
             }
         }
