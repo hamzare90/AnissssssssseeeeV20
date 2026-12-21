@@ -25,6 +25,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.remember
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -87,7 +88,20 @@ private val dhikrGroups = listOf(
 
 @Composable
 internal fun AdhkarLibraryScreen(surface: Color, ink: Color, muted: Color, primary: Color) {
-    val counts = remember { mutableStateMapOf<String, Int>() }
+    val context = LocalContext.current
+    val preferences = remember { context.getSharedPreferences("anis_adhkar_progress", 0) }
+    val counts = remember {
+        mutableStateMapOf<String, Int>().apply {
+            dhikrGroups.flatMap { it.entries }.forEach { entry ->
+                val saved = preferences.getInt(entry.id, 0)
+                if (saved > 0) put(entry.id, saved.coerceAtMost(entry.target))
+            }
+        }
+    }
+    fun saveCount(id: String, value: Int) {
+        counts[id] = value
+        preferences.edit().putInt(id, value).apply()
+    }
     val selectedIndex = remember { androidx.compose.runtime.mutableIntStateOf(0) }
     val group = dhikrGroups[selectedIndex.intValue]
     val completed = group.entries.count { (counts[it.id] ?: 0) >= it.target }
@@ -156,8 +170,8 @@ internal fun AdhkarLibraryScreen(surface: Color, ink: Color, muted: Color, prima
                             Text("مرات التكرار", color = muted, fontSize = 10.sp)
                         }
                         Spacer(Modifier.weight(1f))
-                        TextButton(onClick = { counts[entry.id] = 0 }) { Text("إعادة", color = muted) }
-                        Button(onClick = { counts[entry.id] = (count + 1).coerceAtMost(entry.target) }, enabled = !done, colors = ButtonDefaults.buttonColors(containerColor = primary), shape = RoundedCornerShape(15.dp)) {
+                        TextButton(onClick = { saveCount(entry.id, 0) }) { Text("إعادة", color = muted) }
+                        Button(onClick = { saveCount(entry.id, (count + 1).coerceAtMost(entry.target)) }, enabled = !done, colors = ButtonDefaults.buttonColors(containerColor = primary), shape = RoundedCornerShape(15.dp)) {
                             Text(if (done) "تمّ الورد" else "سبّح  +")
                         }
                     }
