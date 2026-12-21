@@ -83,12 +83,7 @@ private val dhikrGroups = listOf(
 )
 
 @Composable
-internal fun AdhkarLibraryScreen(
-    surface: Color,
-    ink: Color,
-    muted: Color,
-    primary: Color
-) {
+internal fun AdhkarLibraryScreen(surface: Color, ink: Color, muted: Color, primary: Color) {
     val counts = remember { mutableStateMapOf<String, Int>() }
     val selectedIndex = remember { androidx.compose.runtime.mutableIntStateOf(0) }
     val group = dhikrGroups[selectedIndex.intValue]
@@ -96,102 +91,76 @@ internal fun AdhkarLibraryScreen(
 
     LazyColumn(
         Modifier.fillMaxSize(),
-        contentPadding = androidx.compose.foundation.layout.PaddingValues(
-            start = 20.dp, end = 20.dp, top = 18.dp, bottom = 28.dp
-        ),
-        verticalArrangement = Arrangement.spacedBy(14.dp)
+        contentPadding = androidx.compose.foundation.layout.PaddingValues(start = 20.dp, end = 20.dp, top = 20.dp, bottom = 32.dp),
+        verticalArrangement = Arrangement.spacedBy(18.dp)
     ) {
         item {
-            Text("الأذكار اليومية", color = ink, fontSize = 26.sp, fontWeight = FontWeight.Bold)
-            Text("رفيقك للذكر في كل وقت", color = muted, fontSize = 13.sp)
-        }
-        item {
-            Card(
-                colors = CardDefaults.cardColors(containerColor = primary),
-                shape = RoundedCornerShape(22.dp)
-            ) {
-                Column(
-                    Modifier.fillMaxWidth().padding(18.dp),
-                    verticalArrangement = Arrangement.spacedBy(7.dp)
-                ) {
-                    Text("وَاذْكُرُوا اللَّهَ كَثِيرًا", color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Bold)
-                    Text("إنها لحظات يسيرة تجعل للذكر حضوراً في يومك.", color = Color.White.copy(alpha = 0.85f), fontSize = 12.sp)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text("وِردك اليومي", color = ink, fontSize = 28.sp, fontWeight = FontWeight.Bold)
+                    Text("مساحة هادئة للذكر والسكينة", color = muted, fontSize = 13.sp)
+                }
+                androidx.compose.material3.Surface(color = primary.copy(alpha = .12f), shape = RoundedCornerShape(18.dp)) {
+                    Text("أنيس", color = primary, modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp), fontWeight = FontWeight.Bold)
                 }
             }
         }
         item {
-            Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+            Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = primary), shape = RoundedCornerShape(28.dp)) {
+                Column(Modifier.fillMaxWidth().padding(22.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                    Text("﴿ وَاذْكُرُوا اللَّهَ كَثِيرًا ﴾", color = Color.White, fontSize = 23.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+                    Text("اجعل للذكر موعداً جميلاً في يومك", color = Color.White.copy(alpha = .82f), fontSize = 12.sp, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+                    androidx.compose.material3.HorizontalDivider(color = Color.White.copy(alpha = .22f))
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text("إنجاز هذا الورد", color = Color.White, fontSize = 12.sp)
+                        Spacer(Modifier.weight(1f))
+                        Text("$completed / " + group.entries.size, color = Color.White, fontWeight = FontWeight.Bold)
+                    }
+                    LinearProgressIndicator(progress = { completed.toFloat() / group.entries.size.coerceAtLeast(1) }, modifier = Modifier.fillMaxWidth(), color = Color.White, trackColor = Color.White.copy(alpha = .22f))
+                }
+            }
+        }
+        item {
+            Row(Modifier.fillMaxWidth().horizontalScroll(androidx.compose.foundation.rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 dhikrGroups.forEachIndexed { index, item ->
-                    FilterChip(
-                        selected = selectedIndex.intValue == index,
-                        onClick = { selectedIndex.intValue = index },
-                        label = { Text(item.title, fontSize = 11.sp) }
-                    )
+                    FilterChip(selected = selectedIndex.intValue == index, onClick = { selectedIndex.intValue = index }, label = { Text(item.title.removePrefix("أذكار ").removePrefix("أذكار")) })
                 }
             }
         }
         item {
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) {
-                    Text(group.title, color = ink, fontSize = 18.sp, fontWeight = FontWeight.Bold)
-                    Text(group.subtitle, color = muted, fontSize = 12.sp)
-                }
-                Text("$completed / ${group.entries.size}", color = primary, fontWeight = FontWeight.Bold)
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(group.title, color = ink, fontSize = 21.sp, fontWeight = FontWeight.Bold)
+                Text(group.subtitle, color = muted, fontSize = 12.sp)
             }
         }
         items(group.entries, key = { it.id }) { entry ->
             val count = counts[entry.id] ?: 0
             val done = count >= entry.target
-            Card(
-                colors = CardDefaults.cardColors(containerColor = surface),
-                shape = RoundedCornerShape(20.dp)
-            ) {
-                Column(
-                    Modifier.fillMaxWidth().padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    Text(
-                        entry.text,
-                        Modifier.fillMaxWidth(),
-                        color = ink,
-                        fontSize = 20.sp,
-                        lineHeight = 37.sp,
-                        textAlign = TextAlign.Center
-                    )
-                    Text(entry.virtue, color = muted, fontSize = 11.sp)
-                    LinearProgressIndicator(
-                        progress = { (count.toFloat() / entry.target).coerceIn(0f, 1f) },
-                        modifier = Modifier.fillMaxWidth(),
-                        color = primary,
-                        trackColor = primary.copy(alpha = 0.12f)
-                    )
+            Card(Modifier.fillMaxWidth().animateContentSize(), colors = CardDefaults.cardColors(containerColor = surface), shape = RoundedCornerShape(25.dp), elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)) {
+                Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(15.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text("$count / ${entry.target}", color = primary, fontWeight = FontWeight.Bold, fontSize = 14.sp)
-                        Spacer(Modifier.weight(1f))
-                        TextButton(onClick = { counts[entry.id] = 0 }) {
-                            Text("تصفير", color = muted)
+                        androidx.compose.material3.Surface(color = primary.copy(alpha = .10f), shape = RoundedCornerShape(12.dp)) {
+                            Text("ذِكر", color = primary, modifier = Modifier.padding(horizontal = 11.dp, vertical = 7.dp), fontSize = 11.sp, fontWeight = FontWeight.Bold)
                         }
-                        Button(
-                            onClick = {
-                                counts[entry.id] = (count + 1).coerceAtMost(entry.target)
-                            },
-                            enabled = !done,
-                            colors = ButtonDefaults.buttonColors(containerColor = primary),
-                            shape = RoundedCornerShape(14.dp)
-                        ) {
-                            Text(if (done) "اكتمل" else "تسبيح")
+                        Spacer(Modifier.weight(1f))
+                        Text(if (done) "اكتمل ✓" else entry.virtue, color = if (done) primary else muted, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+                    }
+                    Text(entry.text, Modifier.fillMaxWidth(), color = ink, fontSize = 22.sp, lineHeight = 42.sp, textAlign = TextAlign.Center)
+                    LinearProgressIndicator(progress = { (count.toFloat() / entry.target).coerceIn(0f, 1f) }, modifier = Modifier.fillMaxWidth(), color = primary, trackColor = primary.copy(alpha = .10f))
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            Text("$count / " + entry.target, color = primary, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                            Text("مرات التكرار", color = muted, fontSize = 10.sp)
+                        }
+                        Spacer(Modifier.weight(1f))
+                        TextButton(onClick = { counts[entry.id] = 0 }) { Text("إعادة", color = muted) }
+                        Button(onClick = { counts[entry.id] = (count + 1).coerceAtMost(entry.target) }, enabled = !done, colors = ButtonDefaults.buttonColors(containerColor = primary), shape = RoundedCornerShape(15.dp)) {
+                            Text(if (done) "تمّ الورد" else "سبّح  +")
                         }
                     }
                 }
             }
         }
-        item {
-            Text(
-                "للتثبت من الألفاظ والأعداد، راجع مصادر الأذكار المعتمدة لدى أهل العلم.",
-                color = muted,
-                fontSize = 10.sp,
-                lineHeight = 16.sp
-            )
-        }
+        item { Text("الأذكار وأعداد التكرار تحتاج دائماً إلى مراجعة مصدر موثوق.", color = muted, fontSize = 10.sp, lineHeight = 16.sp) }
     }
 }
