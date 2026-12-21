@@ -303,7 +303,13 @@ private fun AdhkarScreen(surface: Color, ink: Color, muted: Color, primary: Colo
 
 @Composable
 private fun MoreScreen(dark: Boolean, onTheme: () -> Unit, surface: Color, ink: Color, muted: Color, primary: Color) {
-    var count by remember { mutableIntStateOf(0) }
+    val context = LocalContext.current
+    val tasbeehPrefs = remember { context.getSharedPreferences("anis_tasbeeh", 0) }
+    var count by remember { mutableIntStateOf(tasbeehPrefs.getInt("count", 0)) }
+    fun updateCount(value: Int) {
+        count = value.coerceAtLeast(0)
+        tasbeehPrefs.edit().putInt("count", count).apply()
+    }
     val scale by animateFloatAsState(if (count > 0) 1.04f else 1f, label = "counter_scale")
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
         item {
@@ -315,12 +321,12 @@ private fun MoreScreen(dark: Boolean, onTheme: () -> Unit, surface: Color, ink: 
                 Column(Modifier.fillMaxWidth().padding(20.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Text("السبحة الإلكترونية", color = ink, fontSize = 17.sp, fontWeight = FontWeight.Bold)
                     Text(count.toString(), color = primary, fontSize = 42.sp, fontWeight = FontWeight.Bold, modifier = Modifier.scale(scale))
-                    Button(onClick = { count++ }, colors = ButtonDefaults.buttonColors(containerColor = primary), shape = CircleShape) {
+                    Button(onClick = { updateCount(count + 1) }, colors = ButtonDefaults.buttonColors(containerColor = primary), shape = CircleShape) {
                         Icon(Icons.Rounded.Add, null)
                         Spacer(Modifier.width(6.dp))
                         Text("تسبيح")
                     }
-                    TextButton(onClick = { count = 0 }) { Text("إعادة التصفير", color = muted) }
+                    TextButton(onClick = { updateCount(0) }) { Text("إعادة التصفير", color = muted) }
                 }
             }
         }
