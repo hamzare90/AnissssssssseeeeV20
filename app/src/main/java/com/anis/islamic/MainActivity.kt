@@ -29,6 +29,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -51,7 +52,13 @@ private data class Prayer(val name: String, val time: String, val icon: ImageVec
 
 @Composable
 private fun AnisApp() {
-    var dark by remember { mutableStateOf(false) }
+    val context = LocalContext.current
+    val preferences = remember { context.getSharedPreferences("anis_settings", 0) }
+    var dark by remember { mutableStateOf(preferences.getBoolean("dark_mode", false)) }
+    fun toggleTheme() {
+        dark = !dark
+        preferences.edit().putBoolean("dark_mode", dark).apply()
+    }
     var selectedTab by remember { mutableIntStateOf(0) }
     val canvas = if (dark) DarkCanvas else LightCanvas
     val surface = if (dark) Color(0xFF1B2822) else Color.White
@@ -152,7 +159,7 @@ private fun AnisApp() {
                 label = "main_tab_transition"
             ) { tab ->
                 when (tab) {
-                    0 -> HomeScreen(dark, { dark = !dark }, surface, ink, muted, primary, { selectedTab = it })
+                    0 -> HomeScreen(dark, { toggleTheme() }, surface, ink, muted, primary, { selectedTab = it })
                     1 -> QuranScreen(surface, ink, muted, primary)
                     2 -> AdhkarScreen(surface, ink, muted, primary)
                     else -> MoreScreen(dark, { dark = !dark }, surface, ink, muted, primary)
