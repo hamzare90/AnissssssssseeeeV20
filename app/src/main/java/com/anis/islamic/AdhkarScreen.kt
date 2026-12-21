@@ -1,6 +1,7 @@
 package com.anis.islamic
 
 import androidx.compose.animation.animateContentSize
+import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.Arrangement
@@ -28,6 +29,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -114,8 +116,8 @@ internal fun AdhkarLibraryScreen(surface: Color, ink: Color, muted: Color, prima
         item {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text("وِردك اليومي", color = ink, fontSize = 28.sp, fontWeight = FontWeight.Bold)
-                    Text("مساحة هادئة للذكر والسكينة", color = muted, fontSize = 13.sp)
+                    Text("وِردك اليومي", color = ink, fontSize = 29.sp, fontWeight = FontWeight.Bold)
+                    Text("لحظات قصيرة… وأثر جميل في يومك", color = muted, fontSize = 13.sp)
                 }
                 androidx.compose.material3.Surface(color = primary.copy(alpha = .12f), shape = RoundedCornerShape(18.dp)) {
                     Text("أنيس", color = primary, modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp), fontWeight = FontWeight.Bold)
@@ -124,7 +126,7 @@ internal fun AdhkarLibraryScreen(surface: Color, ink: Color, muted: Color, prima
         }
         item {
             Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = primary), shape = RoundedCornerShape(28.dp)) {
-                Column(Modifier.fillMaxWidth().padding(22.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                Column(Modifier.fillMaxWidth().background(Brush.linearGradient(listOf(primary, primary.copy(red = (primary.red * .78f).coerceIn(0f, 1f)), Color(0xFF123C35)))).padding(22.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
                     Text("﴿ وَاذْكُرُوا اللَّهَ كَثِيرًا ﴾", color = Color.White, fontSize = 23.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
                     Text("اجعل للذكر موعداً جميلاً في يومك", color = Color.White.copy(alpha = .82f), fontSize = 12.sp, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
                     androidx.compose.material3.HorizontalDivider(color = Color.White.copy(alpha = .22f))
@@ -153,7 +155,7 @@ internal fun AdhkarLibraryScreen(surface: Color, ink: Color, muted: Color, prima
         items(group.entries, key = { it.id }) { entry ->
             val count = counts[entry.id] ?: 0
             val done = count >= entry.target
-            Card(Modifier.fillMaxWidth().animateContentSize(), colors = CardDefaults.cardColors(containerColor = surface), shape = RoundedCornerShape(25.dp), elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)) {
+            Card(Modifier.fillMaxWidth().animateContentSize(), colors = CardDefaults.cardColors(containerColor = surface), shape = RoundedCornerShape(25.dp), border = androidx.compose.foundation.BorderStroke(1.dp, primary.copy(alpha = if (done) .28f else .10f)), elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)) {
                 Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(15.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         androidx.compose.material3.Surface(color = primary.copy(alpha = .10f), shape = RoundedCornerShape(12.dp)) {
