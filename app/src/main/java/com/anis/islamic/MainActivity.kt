@@ -254,7 +254,12 @@ private fun PrayerSummaryCard(surface: Color, ink: Color, muted: Color, primary:
         Prayer("المغرب", "--:--", Icons.Rounded.NightsStay),
         Prayer("العشاء", "--:--", Icons.Rounded.Bedtime)
     )
-    Card(shape = RoundedCornerShape(24.dp), colors = CardDefaults.cardColors(containerColor = surface)) {
+    Card(
+        modifier = Modifier.border(1.dp, primary.copy(alpha = 0.12f), RoundedCornerShape(24.dp)),
+        shape = RoundedCornerShape(24.dp),
+        colors = CardDefaults.cardColors(containerColor = surface.copy(alpha = 0.78f)),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
+    ) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
@@ -362,7 +367,9 @@ private fun FeatureRow(
 ) {
     Row(
         Modifier.fillMaxWidth().clip(RoundedCornerShape(19.dp)).background(surface)
-            .clickable(onClick = onClick).animateContentSize().padding(14.dp),
+            .clickable(onClick = onClick).animateContentSize()
+            .background(Brush.linearGradient(listOf(surface.copy(alpha = 0.88f), surface.copy(alpha = 0.68f))))
+            .border(1.dp, primary.copy(alpha = 0.10f), RoundedCornerShape(19.dp)).padding(14.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Box(Modifier.size(45.dp).clip(RoundedCornerShape(14.dp)).background(primary.copy(alpha = 0.11f)), contentAlignment = Alignment.Center) {
